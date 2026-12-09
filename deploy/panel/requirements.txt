@@ -1,0 +1,7 @@
+# Linux runtime only; the Windows packaging requirements stay unchanged.
+requests~=2.32
+mwparserfromhell~=0.7.0
+openpyxl~=3.1.0
+xlrd==1.2.0
+XlsxWriter~=3.2.0
+unicodecsv==0.14.1

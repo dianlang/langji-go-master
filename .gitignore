@@ -12,3 +12,8 @@ pac.bat
 venv
 /dist
 /build
+
+/deploy/panel/work/
+/deploy/panel/panel-password
+/deploy/panel/.env
+/cookies.json

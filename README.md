@@ -53,3 +53,7 @@ python vajra_go.py image status
 ```bash
 venv\Scripts\pyinstaller -c --onefile --version-file "VERSION_INFO" --workpath "build" --distpath "dist" --icon="res\vajra.ico" -y "vajra_go.py"
 ```
+
+## 手机网页更新台
+
+[独立面板的部署说明](deploy/panel/README.md)。不依赖 QQ 登录；第一版只更新服务器上的图标文件，默认试运行。
