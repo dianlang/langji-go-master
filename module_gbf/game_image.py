@@ -24,6 +24,6 @@ def download_data_image(cfg, args):
         for img_type, download_fun in DOWNLOAD_TYPE.items():
             download_fun(cfg)
     elif args.img_type in DOWNLOAD_TYPE:
-        DOWNLOAD_TYPE[args.img_type](cfg)
+        return DOWNLOAD_TYPE[args.img_type](cfg)
     else:
         return {'c': 1000, 'msg': '错误的下载类型！'}

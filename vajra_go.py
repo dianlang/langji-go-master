@@ -71,11 +71,12 @@ def main():
     args = parser.parse_args()
 
     if hasattr(args, 'callback'):
-        args.callback(cfg, args)
+        if args.callback(cfg, args) is False:
+            return 1
     else:
         print('error command')
         parser.print_help()
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

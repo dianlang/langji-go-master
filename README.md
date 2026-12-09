@@ -53,3 +53,8 @@ python vajra_go.py image status
 ```bash
 venv\Scripts\pyinstaller -c --onefile --version-file "VERSION_INFO" --workpath "build" --distpath "dist" --icon="res\vajra.ico" -y "vajra_go.py"
 ```
+
+
+## QQ 群触发更新
+
+服务器上已有 NapCat 时，可试用 [QQ 桥接部署说明](deploy/qq/README.md)。默认只试运行；第一版不写入线上 Wiki。
