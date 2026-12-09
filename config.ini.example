@@ -1,0 +1,33 @@
+; 复制为 config.ini，只填写所用命令需要的值。
+; 不要提交真实账号、密码或 cookies.json。
+
+[SIM]
+; 历史字段，当前登录读取工作目录下的 cookies.json。
+cookies_user = Default
+user_agent =
+miss_weapon_count = 0
+miss_summon_count = 0
+download_miss_weapon = no
+
+[WIKI]
+username =
+password =
+
+[TABX]
+; 填写实际页面名，不加 Data: 前缀或 .tabx 后缀。
+; list 中多个页面用英文分号隔开。
+list =
+character =
+leader =
+skin =
+item =
+weapon =
+summon =
+
+[IMAGE]
+new = no
+skin = no
+retry = 5
+; 下载技能图标时填写正整数 ID 起点和终点。
+sk_start =
+sk_end =

@@ -12,3 +12,7 @@ pac.bat
 venv
 /dist
 /build
+
+# Local credentials (do not commit)
+/cookies.json
+/.venv/
