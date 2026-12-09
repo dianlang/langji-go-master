@@ -22,7 +22,7 @@ class GBFSim:
     def __init__(self, cfg, check_ver=True):
         self._cfg = cfg
         # self._cookies = self.__get_game_cookies()
-        self._cookies = get_game_cookies_v2(self._cfg['SIM']['cookies_user'])
+        self._cookies = cfg['_game_cookies'] if '_game_cookies' in cfg else get_game_cookies_v2(cfg['SIM']['cookies_user'])
         self._version = None
         self._lang = 0
         self._is_login = False

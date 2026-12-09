@@ -17,3 +17,7 @@ venv
 /deploy/panel/panel-password
 /deploy/panel/.env
 /cookies.json
+
+# Panel account credentials stay on the server.
+/deploy/panel/wiki.json
+/wiki-credentials.json
