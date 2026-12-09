@@ -1,0 +1,28 @@
+services:
+  vajra-qq:
+    build:
+      context: ../..
+      dockerfile: deploy/qq/Dockerfile
+    env_file: bridge.env
+    environment:
+      QQ_LISTEN: 0.0.0.0
+      VAJRA_WORKDIR: /data
+    working_dir: /data
+    volumes:
+      - ./work:/data
+    networks: [qq]
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      options:
+        max-size: 10m
+        max-file: '3'
+
+networks:
+  qq:
+    external: true
+    name: vajra-qq-net

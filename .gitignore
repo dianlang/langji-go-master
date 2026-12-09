@@ -12,3 +12,7 @@ pac.bat
 venv
 /dist
 /build
+
+/cookies.json
+/deploy/qq/bridge.env
+/deploy/qq/work/
