@@ -1,6 +1,5 @@
 import configparser
 import os
-from module_huiji.danteng_lib import log, check_folder
 
 # 错误检查范例
 # t可以是：
@@ -30,17 +29,25 @@ error_check_list = {
 }
 
 
-def config_loader(config_path, error_check_list={}, section_name=''):
+def config_loader(config_path, error_check_list=None, section_name=''):
     # 获取配置文件
     if not os.path.exists(config_path):
+        from module_huiji.danteng_lib import log
+
         log('配置文件《%s》未找到，请检查。' % os.path.split(config_path)[1])
         return None
 
-    cfg = configparser.ConfigParser()
+    # 先完整解码，再解析，避免回退时复用已部分读取的配置。
     try:
-        cfg.read(config_path, encoding='GBK')
+        with open(config_path, encoding='utf-8-sig') as config_file:
+            source = config_file.read()
     except UnicodeDecodeError:
-        cfg.read(config_path, encoding='UTF-8')
+        with open(config_path, encoding='gbk') as config_file:
+            source = config_file.read()
+
+    # 凭据和页名按字面值读取（例如密码中的百分号）。
+    cfg = configparser.ConfigParser(interpolation=None)
+    cfg.read_string(source, source=os.path.basename(config_path))
 
     config = {}
 
@@ -51,7 +58,10 @@ def config_loader(config_path, error_check_list={}, section_name=''):
             config[cfg_section][cf_key] = cf_value
 
     # 错误检查
-    for check_section_name, check_info_list in error_check_list.items():
+    if error_check_list:
+        from module_huiji.danteng_lib import log, check_folder
+
+    for check_section_name, check_info_list in (error_check_list or {}).items():
         if check_section_name not in config:
             log('配置文件错误：没有找到“%s”段落，请检查。' % check_section_name)
             return None
