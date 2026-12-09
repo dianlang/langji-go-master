@@ -1,0 +1,8 @@
+# Optional override for a trusted private instance with a configured Wiki account.
+services:
+  vajra-panel:
+    environment:
+      PANEL_ALLOW_WIKI_WRITE: "1"
+      PANEL_WIKI_SECRET: /run/panel/wiki.json
+    volumes:
+      - ${PANEL_WIKI_SECRET_HOST:?set PANEL_WIKI_SECRET_HOST}:/run/panel/wiki.json:ro

@@ -1,0 +1,25 @@
+services:
+  vajra-panel:
+    build:
+      context: ../..
+      dockerfile: deploy/panel/Dockerfile
+    environment:
+      PANEL_BIND: 0.0.0.0
+      PANEL_DRY_RUN: "${PANEL_DRY_RUN:-1}"
+      PANEL_PASSWORD_FILE: /run/panel/password
+      VAJRA_WORKDIR: /data
+    ports:
+      - "127.0.0.1:8092:8092"
+    volumes:
+      - ./work:/data
+      - ./panel-password:/run/panel/password:ro
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: 10m
+        max-file: "3"

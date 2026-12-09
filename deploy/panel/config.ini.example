@@ -1,0 +1,26 @@
+[IMAGE]
+new = no
+retry = 3
+status_threads = 4
+; 技能图标更新需要填写实际 ID 范围，例如当前准备更新的一小段。
+sk_start =
+sk_end =
+
+[SIM]
+; 仅需要游戏会话的任务使用。运行目录另放私有 cookies.json，在服务器配置。
+user_agent =
+cookies_user = Default
+miss_weapon_count = 0
+miss_summon_count = 0
+download_miss_weapon = no
+download_miss_summon = no
+
+[TABX]
+; 填 Data: 后、.tabx 前的实际表名。list 使用英文分号分隔。
+list =
+item =
+weapon =
+summon =
+character =
+leader =
+skin =

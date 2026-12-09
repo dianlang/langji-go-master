@@ -1,0 +1,15 @@
+**
+!vajra_panel.py
+!vajra_jobs.py
+!vajra_wiki_preview.py
+!vajra_panel.html
+!config.py
+!module_gbf/
+!module_gbf/**
+!module_huiji/
+!module_huiji/**
+!deploy/
+!deploy/panel/
+!deploy/panel/requirements.txt
+**/__pycache__
+**/*.pyc
