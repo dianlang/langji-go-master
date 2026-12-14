@@ -20,6 +20,7 @@ import difflib
 import mimetypes
 import re
 
+from module_huiji.api_access import AUTH_EXIT, AUTH_MESSAGE, WikiAccessError
 from vajra_jobs import DATA, IMAGES, JOBS, PREVIEWS
 from vajra_wiki_preview import image_bytes, read_preview, save_preview
 
@@ -28,7 +29,7 @@ TEMPLATE = SCRIPT.with_name('vajra_panel.html').read_text(encoding='utf-8')
 LABELS = {
     'idle': '就绪', 'running': '正在更新', 'dry-run': '试运行通过',
     'done': '任务已结束', 'failed': '执行失败', 'interrupted': '服务重启，任务中断',
-    'timeout': '任务超时',
+    'timeout': '任务超时', 'wiki-access': 'Wiki API 授权或访问失败',
     'published': 'Wiki 已确认发布',
 }
 LOG = logging.getLogger(__name__)
@@ -84,7 +85,8 @@ class Panel:
 
     def execute(self, task):
         try:
-            phase = 'done' if self.run(task) == 0 else 'failed'
+            result = self.run(task)
+            phase = {0: 'done', AUTH_EXIT: 'wiki-access'}.get(result, 'failed')
         except subprocess.TimeoutExpired:
             phase = 'timeout'
         except Exception:
@@ -129,6 +131,9 @@ class Panel:
                     item['published'] = True
             save_preview(self.directory, preview)
             outcome = 'published'
+        except WikiAccessError:
+            outcome = 'wiki-access'
+            LOG.error(AUTH_MESSAGE)
         except Exception:
             LOG.error('Wiki publish failed or was not confirmed')
         finally:
@@ -167,6 +172,8 @@ class Panel:
                   'blocked': '没有可发布的预览，或此模式禁止发布。'}
         if state['phase'] == 'failed':
             detail += '。检查该任务需要的配置、游戏会话或服务器日志。'
+        elif state['phase'] == 'wiki-access':
+            detail += '。' + AUTH_MESSAGE
         body = f'<section><h2>最近一次任务</h2><strong role="status">{LABELS.get(state["phase"], "未知")}</strong>'
         body += f'<p>{escape(detail)}</p><p class="notice">{alerts.get(notice, "")}</p><a class="refresh" href="/">刷新进度</a></section>'
         preview = read_preview(self.directory)
@@ -297,6 +304,9 @@ def run_job(task):
     from vajra_jobs import dispatch
     try:
         return dispatch(task)
+    except WikiAccessError:
+        LOG.error(AUTH_MESSAGE)
+        return AUTH_EXIT
     except Exception as exc:
         # Do not echo arbitrary exceptions: upstream clients may contain cookie-bearing URLs.
         LOG.error('Task failed: %s (%s)', task, type(exc).__name__)
@@ -306,7 +316,26 @@ def run_job(task):
 def main():
     parser = argparse.ArgumentParser(description='VajraGo private update panel')
     parser.add_argument('--run-job', '--run-image', choices=tuple(JOBS), help=argparse.SUPPRESS)
+    parser.add_argument('--check-wiki', action='store_true', help='只读检查灰机 Wiki API，不登录、不写入')
     args = parser.parse_args()
+    if args.check_wiki:
+        if args.run_job or os.environ.get('PANEL_DEMO') == '1':
+            parser.error('请单独运行 --check-wiki，演示模式不能访问 Wiki')
+        from vajra_wiki_preview import WikiAPI
+        with WikiAPI() as wiki:
+            try:
+                wiki.check_access()
+                revision, _, _ = wiki.page('首页')
+                if not revision:
+                    raise ValueError('Wiki 首页未返回修订号')
+            except WikiAccessError:
+                print(AUTH_MESSAGE, file=sys.stderr)
+                return AUTH_EXIT
+            except Exception:
+                print('Wiki API 检查失败：未能读取首页修订。', file=sys.stderr)
+                return 1
+            print(f'Wiki API 只读检查通过（首页修订 {revision}）。')
+        return 0
     if args.run_job:
         if os.environ.get('PANEL_DEMO') == '1':
             parser.error('演示实例不运行后台任务')

@@ -21,3 +21,7 @@ venv
 # Panel account credentials stay on the server.
 /deploy/panel/wiki.json
 /wiki-credentials.json
+
+# DragonPit API key is a local secret.
+/deploy/panel/huiji-api-key
+/huiji-api-key

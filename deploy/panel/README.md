@@ -54,3 +54,25 @@ update.example.com {
 - **公网演示**应另起实例，使用 `PANEL_DEMO=1`，绑定本机环回、经 HTTPS 代理，独立目录、无正式凭据。演示用模拟内容，不执行下载或发布。在服务器本身运行演示时不需要装 Python 第三方依赖。
 
 使用 Compose 时可通过 `PANEL_WIKI_SECRET_HOST=/安全路径/wiki.json PANEL_DRY_RUN=0 docker compose -f compose.yaml -f compose.wiki.yaml up -d` 启用审核后发布；凭据文件须可被容器用户 10001 读取。
+
+### DragonPit 4：先验证只读 API
+
+在灰机舰桥「个人设置 → API 管理」铸造 API 授权 Key。它和 Wiki 登录密码、编辑器桥接配对码是三样东西；不要把 Key 放进仓库、网页输入框、URL 或发布凭据的 JSON。
+
+把一行 Key 放入工作目录外的私有文件（只允许服务账号读取）。桌面命令行和更新台都识别 `HUIJI_AUTH_KEY_FILE`；也可用 `HUIJI_AUTH_KEY` 环境变量，文件优先。程序只向 GBF Wiki 的 HTTPS `api.php` 添加 `X-Authkey`，不自动跟随 API 重定向。没配 Key 时仍可运行不联网的演示、试运行以及不访问灰机 API 的任务。
+
+在更新台所在机器先验证只读连接，不需要面板密码或 Wiki 登录信息：
+
+```sh
+HUIJI_AUTH_KEY_FILE=/安全路径/huiji-api-key python vajra_panel.py --check-wiki
+```
+
+用 Compose 时，在本目录设置 `HUIJI_AUTH_KEY_HOST`（Key 文件绝对路径，须允许容器用户 10001 只读访问），用独立挂载启用 Key：
+
+```sh
+export HUIJI_AUTH_KEY_HOST=/安全路径/huiji-api-key
+docker compose -f compose.yaml -f compose.auth.yaml run --rm vajra-panel python /app/vajra_panel.py --check-wiki
+PANEL_DRY_RUN=0 docker compose -f compose.yaml -f compose.auth.yaml up -d --build
+```
+
+通过后，先在不挂载 `compose.wiki.yaml` 的情况下试一个真实文字预览。这可以读取线上修订，但不能发布。经预览验证后，如需发布，再叠加 `-f compose.wiki.yaml`、配置机器人登录凭据，保留原有逐条确认流程。若看到「Wiki API 授权或访问失败」，先检查 Key 文件路径、容器权限和灰机访问权限；不要把错误当成没有变更。

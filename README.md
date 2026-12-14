@@ -57,3 +57,11 @@ venv\Scripts\pyinstaller -c --onefile --version-file "VERSION_INFO" --workpath "
 ## 手机网页更新台
 
 [独立面板的部署说明](deploy/panel/README.md)。不依赖 QQ 登录；支持图片与游戏数据、TABX 备份和 Wiki 变更预览，默认试运行且禁止发布。
+
+### 灰机 Wiki API 授权
+
+使用 DragonPit 4 的灰机 API 时，将舰桥「个人设置 → API 管理」生成的授权 Key
+通过 `HUIJI_AUTH_KEY_FILE`（推荐，指向仓库外的私有文件）或 `HUIJI_AUTH_KEY` 配置给进程。
+旧命令行与更新台使用同一配置。需要验证时，可运行
+`python vajra_panel.py --check-wiki`，这个命令只检查读取，不登录、不编辑。
+部署与预览步骤见 [更新台说明](deploy/panel/README.md#dragonpit-4先验证只读-api)。

@@ -6,7 +6,10 @@ import secrets
 from pathlib import Path
 from unittest.mock import patch
 
-API = 'https://gbf.huijiwiki.com/api.php'
+from module_huiji.api_access import (AUTH_MESSAGE, GBF_API, WikiAccessError,
+                                     api_headers, api_json, assert_api_access)
+
+API = GBF_API
 PREVIEW = 'panel-wiki-preview.json'
 MAX_IMAGE = 8 * 1024 * 1024
 MAX_TEXT = 2 * 1024 * 1024
@@ -45,17 +48,30 @@ class WikiAPI:
             session = Session()
         self.session = session
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        self.session.close()
+
     def call(self, method, payload, files=None):
         args = {'params' if method == 'GET' else 'data': {
             'format': 'json', 'formatversion': 2, **payload}}
         if files:
             args['files'] = files
-        response = self.session.request(method, API, timeout=20, allow_redirects=False, **args)
+        response = self.session.request(method, API, timeout=20, allow_redirects=False,
+                                        headers=api_headers(API), **args)
+        assert_api_access(response)
         response.raise_for_status()
-        result = response.json()
+        result = api_json(response)
         if result.get('error') or result.get('errors'):
             raise ValueError('Wiki 拒绝请求，请检查权限、版本或网络')
         return result
+
+    def check_access(self):
+        result = self.call('GET', {'action': 'query', 'meta': 'siteinfo', 'siprop': 'general'})
+        if not result.get('query', {}).get('general'):
+            raise WikiAccessError(AUTH_MESSAGE)
 
     def page(self, title):
         if not title or any(c in title for c in '|\r\n\x00'):
@@ -157,9 +173,16 @@ def stage(task, generate=None, *, directory=None, wiki=None):
             entries.append(entry)
     else:
         from module_huiji.huijiWiki import HuijiWiki, WikiPoster
-        wiki = wiki or WikiAPI()
+        if wiki is None:
+            wiki = WikiAPI()
+            try:
+                return stage(task, generate, directory=directory, wiki=wiki)
+            finally:
+                wiki.session.close()
+        wiki.check_access()
         entries_by_title = {}
         blocked = []
+        access_failed = []
         capture_bytes = 0
         real_call = WikiPoster._call
 
@@ -170,7 +193,10 @@ def stage(task, generate=None, *, directory=None, wiki=None):
             if action not in ('query', 'parse', 'expandtemplates'):
                 blocked.append(str(action))
                 raise ValueError('预览禁止向 Wiki 发出写入请求')
-            return real_call(this, args, *extra, **kwargs)
+            result = real_call(this, args, *extra, **kwargs)
+            if getattr(this, 'api_access_error', False):
+                access_failed.append(True)
+            return result
 
         def capture(_this, title, text, *_args, **_kwargs):
             nonlocal capture_bytes
@@ -200,6 +226,8 @@ def stage(task, generate=None, *, directory=None, wiki=None):
               patch.object(HuijiWiki, 'upload_image', forbidden),
               patch.object(HuijiWiki, 'upload_image_by_path', forbidden)):
             generate()
+        if access_failed:
+            raise WikiAccessError(AUTH_MESSAGE)
         if blocked:
             raise ValueError('预览包含未经支持的写入操作，未生成可发布结果')
         entries = []
