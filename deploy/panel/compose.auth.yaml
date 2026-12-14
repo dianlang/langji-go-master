@@ -1,0 +1,7 @@
+# Optional API key mount, independent of Wiki publishing.
+services:
+  vajra-panel:
+    environment:
+      HUIJI_AUTH_KEY_FILE: /run/panel/huiji-api-key
+    volumes:
+      - ${HUIJI_AUTH_KEY_HOST:?set HUIJI_AUTH_KEY_HOST}:/run/panel/huiji-api-key:ro

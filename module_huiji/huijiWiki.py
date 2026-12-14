@@ -8,6 +8,8 @@ import mwparserfromhell
 from hashlib import md5
 from module_huiji.danteng_lib import *
 from urllib.parse import quote
+from module_huiji.api_access import (AUTH_MESSAGE, WikiAccessError, api_headers,
+                                     api_json, assert_api_access)
 
 
 class HuijiWiki(threading_danteng.ObjectDanteng):
@@ -892,46 +894,42 @@ class WikiPoster(threading_danteng.ThreadDanteng):
         if self._state_stop:
             return
 
+        self.result = None
+        self.api_access_error = False
         response = None
 
-        if args['type'] == 'params':
-            args['params']['format'] = 'json'
-            if self.cookies:
-                response = self._post(self.api_url, params=args['params'], headers=self.agent, cookies=self.cookies)
-            else:
-                response = self._post(self.api_url, params=args['params'], headers=self.agent)
-        elif args['type'] == 'files':
-            args['params']['format'] = (None, 'json')
-            if self.cookies:
-                response = self._post(self.api_url, files=args['params'], headers=self.agent, cookies=self.cookies)
-            else:
-                response = self._post(self.api_url, files=args['params'], headers=self.agent)  # 应该怎么也不会用到
-        elif args['type'] == 'get':
-            args['params']['format'] = 'json'
-            if self.cookies:
-                response = self._get(self.api_url, params=args['params'], headers=self.agent, cookies=self.cookies)
-            else:
-                response = self._get(self.api_url, params=args['params'], headers=self.agent)
-
-        # 超时5次
-        if self._state_stop:
+        try:
+            headers = api_headers(self.api_url, self.agent)
+            if args['type'] == 'params':
+                args['params']['format'] = 'json'
+                response = self._post(self.api_url, params=args['params'], headers=headers, cookies=self.cookies)
+            elif args['type'] == 'files':
+                args['params']['format'] = (None, 'json')
+                response = self._post(self.api_url, files=args['params'], headers=headers, cookies=self.cookies)
+            elif args['type'] == 'get':
+                args['params']['format'] = 'json'
+                response = self._get(self.api_url, params=args['params'], headers=headers, cookies=self.cookies)
+            if self._state_stop or response is None or response is False:
+                return False
+            assert_api_access(response)
+            if response.status_code == 200:
+                self.result = api_json(response)
+        except WikiAccessError:
+            self.api_access_error = True
+            self._error_log(AUTH_MESSAGE)
             return False
-        if response.status_code in [502, 503, 504]:
+
+        if response.status_code in (502, 503, 504) and retry_count < 5:
             retry_count += 1
-            retry_timer = min([int(retry_count/3)+1, 5])
-            self._log('%d，请求出错：%s。%d秒后进行第%d次重试...' % (response.status_code, response.reason, retry_timer, retry_count))
+            retry_timer = min(int(retry_count / 3) + 1, 5)
+            self._log('%d，%d秒后进行第%d次重试...' % (response.status_code, retry_timer, retry_count))
             time.sleep(retry_timer)
             return self._call(args, retry_count)
-        elif not response:
-            return False
-        elif response.status_code == 403:
-            self._log('403，请求出错。请联系灰机进行检查')
         elif response.status_code == 200:
             if self.cookies:
                 self.cookies.update(response.cookies)
             else:
                 self.cookies = response.cookies
-            self.result = json.loads(response.text)
             if 'error' in self.result:
                 if 'ratelimited' in self.result['error']['code']:
                     if retry_count < 5:
@@ -989,9 +987,9 @@ class WikiPoster(threading_danteng.ThreadDanteng):
         for i in range(5):
             try:
                 if params != '':
-                    response = requests.post(url, params=params, headers=headers, cookies=cookies, timeout=self._timeout)
+                    response = requests.post(url, data=params, headers=headers, cookies=cookies, timeout=self._timeout, allow_redirects=False)
                 elif files != '':
-                    response = requests.post(url, files=files, headers=headers, cookies=cookies, timeout=self._timeout)
+                    response = requests.post(url, files=files, headers=headers, cookies=cookies, timeout=self._timeout, allow_redirects=False)
                 break
             except:  # 超时重新下载
                 if self._state_stop:
@@ -1008,7 +1006,7 @@ class WikiPoster(threading_danteng.ThreadDanteng):
         for i in range(5):
             try:
                 if params != '':
-                    response = requests.get(url, params=params, headers=headers, cookies=cookies, timeout=self._timeout)
+                    response = requests.get(url, params=params, headers=headers, cookies=cookies, timeout=self._timeout, allow_redirects=False)
                 break
             except:  # 超时重新下载
                 if self._state_stop:
